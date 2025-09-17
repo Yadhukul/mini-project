@@ -1,15 +1,15 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:income_expense/functions/add.dart';
+import 'package:income_expense/db/add.dart';
 import 'package:income_expense/model/transaction_model.dart';
 
 class ChartScreen extends StatelessWidget {
-  const ChartScreen({super.key});
+  const ChartScreen({super.key, required int userId});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         backgroundColor: Colors.blueAccent,
@@ -162,6 +162,7 @@ class ChartScreen extends StatelessWidget {
     required IconData icon,
   }) {
     return Card(
+      color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       elevation: 3,
       child: ListTile(

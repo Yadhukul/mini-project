@@ -1,29 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:income_expense/functions/add.dart';
+import 'package:hive/hive.dart';
+import 'package:income_expense/db/add.dart';
+import 'package:income_expense/model/login_model.dart';
 import 'package:income_expense/model/transaction_model.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final int userId;
+  const HomeScreen({super.key, required this.userId});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String username = "";
-
+  LoginModel? _currentUser;
   @override
   void initState() {
     super.initState();
-    getall();
-    _loadUserName();
+    getAllTransactions(widget.userId);
+    loadUser();
   }
 
-  Future<void> _loadUserName() async {
-    final prefs = await SharedPreferences.getInstance();
+  void loadUser() {
+    final box = Hive.box<LoginModel>('logins');
     setState(() {
-      username = prefs.getString('name') ?? "User";
+      _currentUser = box.values.firstWhere(
+        (u) => u.id == widget.userId,
+        orElse: () =>
+            LoginModel(name: 'Guest', password: '', email: '', number: ''),
+      );
     });
   }
 
@@ -35,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Hello, $username 👋',
+          _currentUser == null ? 'hello 👋 ' : 'Hello, ${_currentUser!.name}👋',
           style: const TextStyle(color: Colors.white),
         ),
         backgroundColor: Colors.blue,
@@ -66,62 +71,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 double totalBalance = totalIncome - totalExpense;
 
-                return Column(
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: screenWidth * 0.9,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                            colors: [Colors.blue, Colors.purple]),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.grey.withOpacity(0.4),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          )
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Total Balance',
-                            style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white70,
-                                fontWeight: FontWeight.normal),
-                          ),
-                          const SizedBox(height: 8),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 500),
-                            child: Text(
-                              '₹ ${totalBalance.toStringAsFixed(2)}',
-                              key: ValueKey(totalBalance),
-                              style: const TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard('Income', totalIncome,
-                              Colors.green, Icons.arrow_upward),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildStatCard('Expense', totalExpense,
-                              Colors.red, Icons.arrow_downward),
-                        ),
-                      ],
-                    ),
+                    _buildTopCard("Income", totalIncome, Colors.green,
+                        Icons.arrow_downward),
+                    _buildTopCard("Expense", totalExpense, Colors.red,
+                        Icons.arrow_upward),
+                    _buildTopCard("Balance", totalBalance, Colors.blue,
+                        Icons.account_balance),
                   ],
                 );
               },
@@ -145,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemBuilder: (context, index) {
                       final data = recentList[index];
                       return Card(
+                        color: Colors.white,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15)),
                         elevation: 3,
@@ -185,25 +144,31 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildStatCard(
+  Widget _buildTopCard(
       String title, double amount, Color color, IconData icon) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      elevation: 5,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontSize: 16)),
-            const SizedBox(height: 8),
-            Text(
-              '₹ ${amount.toStringAsFixed(2)}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ],
+    return Expanded(
+      child: Card(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        elevation: 5,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 28),
+              const SizedBox(height: 6),
+              Text(title, style: const TextStyle(fontSize: 14)),
+              const SizedBox(height: 6),
+              Text(
+                '₹ ${amount.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:income_expense/screens/bottombar/bottombar_screen.dart';
+import 'package:income_expense/db/log.dart';
+import 'package:income_expense/model/login_model.dart';
 import 'package:income_expense/screens/loginScreen/login_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -11,203 +11,234 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
+  final _formKey = GlobalKey<FormState>();
+
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _emailControler = TextEditingController();
   final TextEditingController _mobile = TextEditingController();
   bool _obscure = true;
-  void signup() async {
-    String name = _nameController.text.trim();
-    String password = _passwordController.text.trim();
-    String email = _emailControler.text.trim();
-    String mobile = _mobile.text.trim();
-    if (name.isEmpty || password.isEmpty || email.isEmpty || mobile.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Please Fill All fields')));
-      return;
-    }
-    bool emailValid =
-        RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
-    if (!emailValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Please enter a valid email address')));
 
-      return;
+  signup() async {
+    if (_formKey.currentState!.validate()) {
+      String name = _nameController.text.trim();
+      String password = _passwordController.text.trim();
+      String email = _emailControler.text.trim();
+      String mobile = _mobile.text.trim();
+
+      final newUser = LoginModel(
+        name: name,
+        password: password,
+        email: email,
+        number: mobile,
+      );
+
+      String result = await signupHive(newUser);
+
+      if (result == 'Signup Successful') {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(10),
+          content: const Text('SignUp Success'),
+          backgroundColor: Colors.green,
+        ));
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const ScreenLogin()),
+        );
+      }
     }
-    if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Password must be at least 6 characters')));
-      return;
-    }
-    if (mobile.length != 10 || !RegExp(r'^[0-9]+$').hasMatch(mobile)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please enter a valid 10-digit mobile number')));
-      return;
-    }
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('name', name);
-    await prefs.setString('password', password);
-    await prefs.setString('email', email);
-    await prefs.setString('mobile', mobile);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Sign Up Successful'),
-      backgroundColor: Colors.green,
-    ));
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (context) => ScreenLogin(),
-    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    double screenHeight = MediaQuery.of(context).size.height;
-    double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 45, 60, 193),
       body: SafeArea(
-          child: Column(
-        children: [
-          Container(
-            height: MediaQuery.of(context).size.height * 0.010,
-            color: const Color.fromARGB(255, 96, 112, 254),
-          ),
-          Image.asset('asset/loginimage.jpg'),
-          Expanded(
-            child: Container(
-              decoration: const BoxDecoration(
+        child: Column(
+          children: [
+            Container(
+              height: MediaQuery.of(context).size.height * 0.05,
+              color: const Color.fromARGB(255, 96, 112, 254),
+            ),
+            Flexible(
+              flex: 3,
+              child: SizedBox(
+                width: double.infinity,
+                child: Image.asset(
+                  'asset/loginimage.jpg',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 5,
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(40),
-                      topRight: Radius.circular(40))),
-              height: MediaQuery.of(context).size.height * 0.62,
-              width: MediaQuery.of(context).size.width,
-              child: Padding(
-                padding: const EdgeInsets.all(15),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: MediaQuery.of(context).size.width * 0.10,
-                    ),
-                    const Text(
-                      'Sign up',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Color.fromARGB(255, 45, 60, 193),
-                          fontSize: 15),
-                    ),
-                    SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.03,
-                    ),
-                    TextFormField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.person),
-                          hintText: 'Name ',
-                          contentPadding: EdgeInsets.symmetric(
-                            vertical:
-                                MediaQuery.of(context).size.height * 0.015,
+                      topRight: Radius.circular(40)),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: _formKey, // ✅ wrap with Form
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Color.fromARGB(255, 45, 60, 193),
+                            fontSize: 22,
                           ),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15))),
-                    ),
-                    SizedBox(
-                      height: screenHeight * 0.03,
-                    ),
-                    TextFormField(
-                      obscureText: _obscure,
-                      controller: _passwordController,
-                      decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.lock),
-                          hintText: 'Password',
-                          suffixIcon: IconButton(
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Name
+                        TextFormField(
+                          controller: _nameController,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.person),
+                            hintText: 'Name',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15)),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return "Name is empty"; // 👈 error text
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Password
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscure,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.lock),
+                            hintText: 'Password',
+                            suffixIcon: IconButton(
+                              icon: Icon(_obscure
+                                  ? Icons.visibility_off
+                                  : Icons.visibility),
                               onPressed: () {
                                 setState(() {
                                   _obscure = !_obscure;
                                 });
                               },
-                              icon: Icon(_obscure
-                                  ? Icons.visibility_off
-                                  : Icons.visibility)),
-                          contentPadding: EdgeInsets.symmetric(
-                              vertical: screenHeight * 0.015),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15))),
-                    ),
-                    SizedBox(
-                      height: screenHeight * 0.03,
-                    ),
-                    TextFormField(
-                      controller: _emailControler,
-                      decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.mail),
-                          hintText: 'Email',
-                          contentPadding: EdgeInsets.symmetric(
-                              vertical: screenHeight * 0.015),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15))),
-                    ),
-                    SizedBox(
-                      height: screenHeight * 0.03,
-                    ),
-                    TextFormField(
-                      controller: _mobile,
-                      decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.phone_android_rounded),
-                          hintText: 'Mobile',
-                          contentPadding: EdgeInsets.symmetric(
-                              vertical: screenHeight * 0.015),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15))),
-                    ),
-                    SizedBox(
-                      height: screenHeight * 0.03,
-                    ),
-                    Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: screenWidth * 0.090),
-                      child: InkWell(
-                        onTap: () => signup(),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(5),
-                            color: const Color.fromARGB(255, 45, 60, 193),
+                            ),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15)),
                           ),
-                          width: screenWidth,
-                          height: screenHeight * 0.050,
-                          child: const Center(
-                              child: Text(
-                            'Sign up',
-                            style: TextStyle(color: Colors.white),
-                          )),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return "Password is empty";
+                            } else if (value.length < 6) {
+                              return "Password must be at least 6 characters";
+                            }
+                            return null;
+                          },
                         ),
-                      ),
-                    ),
-                    SizedBox(
-                      height: screenHeight * 0.03,
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Already Have an account',
-                          style: TextStyle(color: Colors.grey),
+                        const SizedBox(height: 16),
+
+                        // Email
+                        TextFormField(
+                          controller: _emailControler,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.mail),
+                            hintText: 'Email',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15)),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return "Email is empty";
+                            } else if (!RegExp(
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                                .hasMatch(value)) {
+                              return "Enter a valid email";
+                            }
+                            return null;
+                          },
                         ),
-                        InkWell(
-                            onTap: () => Navigator.of(context).pop(),
+                        const SizedBox(height: 16),
+
+                        // Mobile
+                        TextFormField(
+                          controller: _mobile,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.phone_android_rounded),
+                            hintText: 'Mobile',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15)),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return "Mobile is empty";
+                            } else if (value.length != 10 ||
+                                !RegExp(r'^[0-9]+$').hasMatch(value)) {
+                              return "Enter a valid 10-digit mobile";
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Signup Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: signup,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  const Color.fromARGB(255, 45, 60, 193),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(5)),
+                            ),
                             child: const Text(
-                              'Sign in',
-                              style: TextStyle(
-                                  color: Color.fromARGB(255, 45, 60, 193)),
-                            ))
+                              'Sign Up',
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Already have account
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              'Already have an account? ',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                            InkWell(
+                              onTap: () => Navigator.of(context).pop(),
+                              child: const Text(
+                                'Sign In',
+                                style: TextStyle(
+                                    color: Color.fromARGB(255, 45, 60, 193),
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                       ],
-                    )
-                  ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          )
-        ],
-      )),
+          ],
+        ),
+      ),
     );
   }
 }

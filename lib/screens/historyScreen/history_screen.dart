@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:income_expense/functions/add.dart';
+import 'package:income_expense/db/add.dart';
 import 'package:income_expense/model/transaction_model.dart';
 import 'package:income_expense/screens/addScreen/add_screen.dart';
 import 'package:income_expense/screens/editScreen/edit_screen.dart';
 
+// ✅ Pass the userId when navigating to this screen
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  final int userId;
+
+  const HistoryScreen({super.key, required this.userId});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -22,6 +25,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   void initState() {
     super.initState();
+
+    getAllTransactions(widget.userId);
+
     _scrollController.addListener(() {
       if (_scrollController.position.userScrollDirection ==
           ScrollDirection.reverse) {
@@ -43,10 +49,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Transactions History',
-            style: TextStyle(color: Colors.white)),
+        automaticallyImplyLeading: false,
+        title: const Text(
+          'Transactions History',
+          style: TextStyle(color: Colors.white),
+        ),
         centerTitle: true,
         backgroundColor: Colors.blue,
       ),
@@ -76,15 +85,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: ValueListenableBuilder(
                 valueListenable: transactionListNotifier,
                 builder: (context, List<TransactionModel> transactionList, _) {
+                  // ✅ Filter transactions by userId + search query
                   final filteredList = transactionList
-                      .where(
-                          (tx) => tx.name.toLowerCase().contains(_searchQuery))
+                      .where((tx) =>
+                          tx.userid == widget.userId &&
+                          tx.name.toLowerCase().contains(_searchQuery))
                       .toList();
 
                   if (filteredList.isEmpty) {
                     return const Center(
-                      child: Text('No Transactions Yet!',
-                          style: TextStyle(fontSize: 18, color: Colors.grey)),
+                      child: Text(
+                        'No Transactions Yet!',
+                        style: TextStyle(fontSize: 18, color: Colors.grey),
+                      ),
                     );
                   }
 
@@ -94,6 +107,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     itemBuilder: (context, index) {
                       final data = filteredList[index];
                       return Card(
+                        color: Colors.white,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15)),
                         margin: const EdgeInsets.symmetric(vertical: 8),
@@ -111,9 +125,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   : Colors.red,
                             ),
                           ),
-                          title: Text(data.name,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          title: Text(
+                            data.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           subtitle: Text(data.date),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -134,16 +149,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                        builder: (_) =>
-                                            EditScreen(transaction: data)),
+                                      builder: (_) =>
+                                          EditScreen(transaction: data),
+                                    ),
                                   );
                                 },
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete,
                                     color: Colors.redAccent),
-                                onPressed: () =>
-                                    _showDeleteDialog(context, data.id!),
+                                onPressed: () => _showDeleteDialog(
+                                    context, data.id!, widget.userId),
                               ),
                             ],
                           ),
@@ -157,6 +173,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
         ),
       ),
+
+      // ✅ Add transaction button
       floatingActionButton: AnimatedSlide(
         duration: const Duration(milliseconds: 250),
         offset: _isFabVisible ? Offset.zero : const Offset(0, 2),
@@ -164,7 +182,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
           backgroundColor: Colors.blue,
           onPressed: () {
             Navigator.push(
-                context, MaterialPageRoute(builder: (_) => const AddScreen()));
+              context,
+              MaterialPageRoute(
+                builder: (_) => AddScreen(userId: widget.userId),
+              ),
+            );
           },
           icon: const Icon(Icons.add, color: Colors.white),
           label: const Text('Add Transaction'),
@@ -173,7 +195,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  void _showDeleteDialog(BuildContext context, int id) {
+  // ✅ Delete dialog with userId check
+  void _showDeleteDialog(BuildContext context, int id, int userId) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -182,14 +205,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
             const Text("Are you sure you want to delete this transaction?"),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("Cancel")),
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
           ElevatedButton(
             onPressed: () {
-              delete(id);
+              deleteTransaction(id, userId); // delete for correct user
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Transaction Deleted")));
+                const SnackBar(content: Text("Transaction Deleted")),
+              );
             },
             child: const Text("Delete"),
           ),

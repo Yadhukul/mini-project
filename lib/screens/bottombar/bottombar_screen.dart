@@ -5,7 +5,9 @@ import 'package:income_expense/screens/homescreen/home_screen.dart';
 import 'package:income_expense/screens/settingsScreen/setttings_screen.dart';
 
 class Bottombar extends StatefulWidget {
-  const Bottombar({super.key});
+  final int userId; // store logged-in user id
+
+  const Bottombar({super.key, required this.userId});
 
   @override
   State<Bottombar> createState() => _BottombarState();
@@ -13,36 +15,38 @@ class Bottombar extends StatefulWidget {
 
 class _BottombarState extends State<Bottombar> {
   int _currentIndex = 0;
+  late final List<Widget> _pages;
 
-  final List<Widget> _pages = const [
-    HomeScreen(),
-    HistoryScreen(),
-    ChartScreen(),
-    SettingsScreen()
-  ];
+  @override
+  void initState() {
+    super.initState();
+
+    _pages = [
+      HomeScreen(userId: widget.userId),
+      HistoryScreen(userId: widget.userId),
+      ChartScreen(userId: widget.userId),
+      SettingsScreen(userId: widget.userId),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        body: _pages[_currentIndex],
-        bottomNavigationBar: BottomNavigationBar(
-            backgroundColor: Colors.blue,
-            currentIndex: _currentIndex,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: Colors.white,
-            onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            items: const [
-              BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.history), label: 'History'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.bar_chart), label: 'Chart'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.settings_rounded), label: 'Settings'),
-            ]));
+      body: _pages[_currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        backgroundColor: Colors.blue,
+        currentIndex: _currentIndex,
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: Colors.white,
+        onTap: (index) => setState(() => _currentIndex = index),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.history), label: 'History'),
+          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Chart'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.settings_rounded), label: 'Settings'),
+        ],
+      ),
+    );
   }
 }

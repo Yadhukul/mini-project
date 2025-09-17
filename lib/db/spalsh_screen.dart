@@ -4,7 +4,7 @@ import 'package:income_expense/screens/loginScreen/login_screen.dart';
 
 void gotoLogin(BuildContext context) async {
   await Future.delayed(Duration(seconds: 3));
-  Navigator.of(context).push(MaterialPageRoute(
+  Navigator.of(context).pushReplacement(MaterialPageRoute(
     builder: (context) => ScreenLogin(),
   ));
 }

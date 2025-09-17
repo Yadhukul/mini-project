@@ -1,24 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
+import 'package:income_expense/model/login_model.dart';
 import 'package:income_expense/screens/editProfile/editProfile_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:income_expense/screens/loginScreen/login_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+class SettingsScreen extends StatefulWidget {
+  final int userId; // ✅ logged-in userId from Bottombar
 
-  Future<Map<String, String>> _getUserData() async {
-    final prefs = await SharedPreferences.getInstance();
-    return {
-      'name': prefs.getString('name') ?? 'Guest',
-      'email': prefs.getString('email') ?? 'example@gmail.com',
-    };
+  const SettingsScreen({super.key, required this.userId});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  LoginModel? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserFromDb();
+  }
+
+  Future<void> _loadUserFromDb() async {
+    final box = Hive.box<LoginModel>('logins');
+    final user = box.values.firstWhere(
+      (u) => u.id == widget.userId,
+      orElse: () => LoginModel(
+        id: -1,
+        name: "Guest",
+        email: "No Email",
+        password: "",
+        number: '',
+      ),
+    );
+
+    setState(() {
+      _currentUser = user;
+    });
   }
 
   Future<void> _logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('isLoggedIn');
-    await prefs.remove('name');
-    await prefs.remove('email');
+    await prefs.clear(); // ✅ clears isLoggedIn & userId
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const ScreenLogin()),
@@ -28,145 +53,88 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: Colors.blueAccent,
-        elevation: 0,
         title: const Text(
-          'Settings',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          "Settings",
+          style: TextStyle(color: Colors.white),
         ),
         centerTitle: true,
+        backgroundColor: Colors.blue,
       ),
-      body: FutureBuilder<Map<String, String>>(
-        future: _getUserData(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return const Center(child: Text('Error loading user data'));
-          }
-
-          String userName = snapshot.data?['name'] ?? 'Guest';
-          String userEmail = snapshot.data?['email'] ?? 'example@gmail.com';
-
-          return Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.blue, Colors.blueAccent],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(30),
-                    bottomRight: Radius.circular(30),
-                  ),
-                ),
-                child: Column(
+      body: _currentUser == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Column(
                   children: [
                     const CircleAvatar(
-                      radius: 50,
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.person, size: 60, color: Colors.blue),
+                      radius: 40,
+                      child: Icon(Icons.person, size: 50),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      userName,
+                      _currentUser?.name ?? "Guest",
                       style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
-                      userEmail,
-                      style:
-                          const TextStyle(fontSize: 14, color: Colors.white70),
+                      _currentUser?.email ?? "No Email",
+                      style: const TextStyle(fontSize: 14, color: Colors.grey),
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
                       onPressed: () {
                         Navigator.of(context).push(MaterialPageRoute(
-                            builder: (context) => EditprofileScreen()));
+                          builder: (context) =>
+                              EditprofileScreen(userId: widget.userId),
+                        ));
                       },
                       icon: const Icon(Icons.edit),
-                      label: const Text('Edit Profile'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.blue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
+                      label: const Text("Edit Profile"),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Options List
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    _buildOptionCard(Icons.lock, 'Change Password'),
-                    const SizedBox(height: 15),
-                    _buildOptionCard(Icons.notifications, 'Notifications'),
-                    const SizedBox(height: 15),
-                    _buildOptionCard(Icons.help_outline, 'Help & Support'),
-                  ],
+                const SizedBox(height: 30),
+                ListTile(
+                  tileColor: Colors.white,
+                  leading: const Icon(Icons.lock),
+                  title: const Text("Change Password"),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {},
                 ),
-              ),
-
-              // Logout Button at Bottom
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: SizedBox(
-                  width: screenWidth * 0.8,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _logout(context),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Log Out'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.redAccent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                ListTile(
+                  tileColor: Colors.white,
+                  leading: const Icon(Icons.notifications),
+                  title: const Text("Notifications"),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {},
+                ),
+                ListTile(
+                  tileColor: Colors.white,
+                  leading: const Icon(Icons.help_outline),
+                  title: const Text("Help & Support"),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () {},
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: () => _logout(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
+                  icon: const Icon(Icons.logout),
+                  label: const Text("Logout"),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  // Reusable Card Widget for Settings Options
-  Widget _buildOptionCard(IconData icon, String title) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      elevation: 3,
-      child: ListTile(
-        leading: Icon(icon, color: Colors.blueAccent),
-        title: Text(title, style: const TextStyle(fontSize: 16)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () {
-          // Add navigation logic if needed
-        },
-      ),
+              ],
+            ),
     );
   }
 }

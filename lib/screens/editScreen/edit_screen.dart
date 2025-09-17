@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:income_expense/functions/add.dart';
+import 'package:income_expense/db/add.dart';
+// import 'package:income_expense/db/add.dart';
 import 'package:income_expense/model/transaction_model.dart';
 
 class EditScreen extends StatefulWidget {
@@ -33,6 +34,7 @@ class _EditScreenState extends State<EditScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: Colors.blue,
         title: const Text(
           'Update Transaction',
@@ -153,8 +155,11 @@ class _EditScreenState extends State<EditScreen> {
                       amount: _amountController.text,
                       date: _dateController.text,
                       type: _selectedItem!,
+                      userid: widget.transaction.userid,
+                      id: widget.transaction.id,
                     );
-                    await updaion(widget.transaction.id!, updatedTransaction);
+                    await updateTransaction(widget.transaction.id!,
+                        updatedTransaction, widget.transaction.userid);
                     Navigator.of(context).pop();
                   },
                   child: const Text(

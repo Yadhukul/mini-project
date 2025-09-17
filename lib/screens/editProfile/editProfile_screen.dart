@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class EditprofileScreen extends StatefulWidget {
-  const EditprofileScreen({super.key});
+  const EditprofileScreen({super.key, required int userId});
 
   @override
   State<EditprofileScreen> createState() => _EditprofileScreenState();
